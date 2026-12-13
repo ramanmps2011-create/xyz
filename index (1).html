@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoneyWise — Pocket Money & Savings Tracker</title>
+<!-- Libraries: Tailwind CSS (utility classes), Chart.js (charts), Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{--ink:#14213d;--mut:#5c6784;--bg:#eef2f8;--card:#fff;--line:#dde3ee;--in:#13795b;--out:#c93a3a;--gold:#fca311}
+  body{font-family:'Figtree',system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+  h1,h2,.num{font-family:'Bricolage Grotesque',system-ui,sans-serif}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .inp{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:16px}
+  .inp:focus,button:focus-visible,summary:focus-visible{outline:3px solid #fca31199;outline-offset:1px}
+  .btn{background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600}
+  .btn2{border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:600;background:#fff}
+  .err{color:var(--out);font-size:13px;margin-top:4px;min-height:0}
+  .tab{padding:10px 14px;font-weight:600;color:var(--mut);border-bottom:3px solid transparent}
+  .tab[aria-selected=true]{color:var(--ink);border-color:var(--gold)}
+  .bar{height:14px;background:#e3e8f2;border-radius:99px;overflow:hidden}
+  .bar>div{height:100%;border-radius:99px;transition:width .5s}
+  .badge{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;color:#fff}
+  .hide{display:none!important}
+  @media (prefers-reduced-motion:reduce){.bar>div{transition:none}}
+</style>
+</head>
+<body class="min-h-screen pb-24">
+
+<header class="bg-[#14213d] text-white">
+  <div class="max-w-5xl mx-auto px-4 pt-5 pb-3 flex items-end justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold leading-none">MoneyWise</h1>
+      <p class="text-sm text-slate-300 mt-1">Know where your pocket money goes.</p>
+    </div>
+    <p class="text-xs text-slate-300 text-right">Demo data is fictional.<br>Saved only in this browser.</p>
+  </div>
+  <nav class="max-w-5xl mx-auto px-2 flex" role="tablist" aria-label="Sections">
+    <button class="tab !text-slate-300 aria-selected:!text-white" role="tab" data-tab="home" aria-selected="true" style="color:#fff">Dashboard</button>
+    <button class="tab" role="tab" data-tab="hist" aria-selected="false" style="color:#cbd5e1">History</button>
+    <button class="tab" role="tab" data-tab="extra" aria-selected="false" style="color:#cbd5e1">Coach &amp; Extras</button>
+  </nav>
+</header>
+
+<main class="max-w-5xl mx-auto px-4 py-5">
+
+<!-- ============ DASHBOARD ============ -->
+<section id="tab-home" class="space-y-4">
+  <div class="card">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-lg font-bold" id="gTitle">Goal</h2>
+      <span class="text-sm text-[color:var(--mut)]" id="gDate"></span>
+    </div>
+    <p class="num text-4xl font-extrabold mt-1" id="gLeft">₹0</p>
+    <p class="text-sm text-[color:var(--mut)] mb-3" id="gSub"></p>
+    <div class="bar" role="progressbar" aria-label="Goal progress" id="gBarWrap" aria-valuemin="0" aria-valuemax="100"><div id="gBar" style="width:0;background:var(--gold)"></div></div>
+    <p class="text-sm font-semibold mt-2" id="gPct"></p>
+    <details class="mt-3">
+      <summary class="cursor-pointer font-semibold text-sm">Change goal</summary>
+      <div class="grid sm:grid-cols-4 gap-2 mt-2 items-start">
+        <div><input id="gName" class="inp" placeholder="Target name" maxlength="40" aria-label="Target name"><div class="err" id="eGName"></div></div>
+        <div><input id="gAmt" class="inp" placeholder="Target amount ₹" inputmode="decimal" aria-label="Target amount"><div class="err" id="eGAmt"></div></div>
+        <div><input id="gDt" type="date" class="inp" aria-label="Target date"><div class="err" id="eGDt"></div></div>
+        <button class="btn" id="gSave">Save goal</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="grid grid-cols-3 gap-2 sm:gap-4">
+    <div class="card !p-3"><p class="text-xs sm:text-sm text-[color:var(--mut)]">Money received</p><p class="num text-lg sm:text-2xl font-extrabold" style="color:var(--in)" id="kIn">₹0</p></div>
+    <div class="card !p-3"><p class="text-xs sm:text-sm text-[color:var(--mut)]">Money spent</p><p class="num text-lg sm:text-2xl font-extrabold" style="color:var(--out)" id="kOut">₹0</p></div>
+    <div class="card !p-3"><p class="text-xs sm:text-sm text-[color:var(--mut)]">Balance</p><p class="num text-lg sm:text-2xl font-extrabold" id="kBal">₹0</p></div>
+  </div>
+
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="card">
+      <h2 class="text-lg font-bold mb-2">Smart alerts</h2>
+      <ul id="alerts" class="space-y-2" aria-live="polite"></ul>
+    </div>
+    <div class="card">
+      <h2 class="text-lg font-bold mb-2">Spending by category</h2>
+      <div class="relative h-64"><canvas id="chart" aria-label="Spending by category chart" role="img"></canvas><div id="fb" class="hide h-full flex flex-col items-center justify-center gap-3"></div></div>
+      <p id="chartEmpty" class="hide text-sm text-[color:var(--mut)] py-10 text-center">No spending yet. Add a Money Out entry to see your chart.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HISTORY ============ -->
+<section id="tab-hist" class="hide space-y-4">
+  <div class="card">
+    <div class="grid sm:grid-cols-5 gap-2">
+      <input id="fQ" class="inp sm:col-span-2" placeholder="Search notes or categories" aria-label="Search">
+      <select id="fCat" class="inp" aria-label="Category filter"></select>
+      <input id="fFrom" type="date" class="inp" aria-label="From date">
+      <input id="fTo" type="date" class="inp" aria-label="To date">
+    </div>
+    <div class="flex flex-wrap gap-2 mt-2 items-center">
+      <button class="btn2" id="fWeek" aria-pressed="false">This week (last 7 days)</button>
+      <button class="btn2" id="fClear">Clear filters</button>
+      <span class="text-sm text-[color:var(--mut)]" id="fCount"></span>
+    </div>
+  </div>
+  <ul id="list" class="space-y-2"></ul>
+</section>
+
+<!-- ============ COACH & EXTRAS ============ -->
+<section id="tab-extra" class="hide space-y-4">
+  <div class="card">
+    <h2 class="text-lg font-bold">Monthly spending budget</h2>
+    <div class="flex gap-2 mt-2">
+      <div class="flex-1"><input id="bIn" class="inp" placeholder="Monthly cap ₹ (e.g. 1500)" inputmode="decimal" aria-label="Monthly budget"><div class="err" id="eB"></div></div>
+      <button class="btn h-[46px]" id="bSave">Set</button>
+    </div>
+    <div class="bar mt-3"><div id="bBar" style="width:0"></div></div>
+    <p class="text-sm mt-2" id="bTxt"></p>
+  </div>
+  <div class="grid md:grid-cols-2 gap-4">
+    <div class="card"><h2 class="text-lg font-bold">No-spend streak</h2><p class="num text-4xl font-extrabold" id="streak">0</p><p class="text-sm text-[color:var(--mut)]" id="streakTxt"></p></div>
+    <div class="card"><h2 class="text-lg font-bold mb-2">Milestones</h2><div id="badges" class="flex flex-wrap gap-2"></div></div>
+  </div>
+  <div class="card"><h2 class="text-lg font-bold mb-2">Money coach</h2><ul id="tips" class="space-y-2 list-disc pl-5"></ul>
+    <p class="text-xs text-[color:var(--mut)] mt-3">Tips come from simple rules applied to your own entries. No data leaves your device.</p></div>
+  <div class="card">
+    <h2 class="text-lg font-bold mb-2">Notification settings</h2>
+    <div class="space-y-2 text-sm">
+      <label class="flex items-center gap-2"><input type="checkbox" id="s1" class="w-5 h-5"> Daily goal pace alert</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="s2" class="w-5 h-5"> Top spending category alert</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="s3" class="w-5 h-5"> Weekly insight and inactivity alert</label>
+      <label class="flex items-center gap-2"><input type="checkbox" id="sN" class="w-5 h-5"> Browser notifications for budget warnings (80% and 100%) and 3+ days without an entry</label>
+    </div>
+    <p class="text-xs text-[color:var(--mut)] mt-2" id="sNote">Alerts on the dashboard follow the first three switches. Browser notifications appear while MoneyWise is open and each shows at most once a day.</p>
+  </div>
+  <div class="card flex flex-wrap gap-2">
+    <button class="btn2" id="reset">Reset demo data</button>
+    <button class="btn2" id="wipe" style="color:var(--out)">Clear all data</button>
+  </div>
+</section>
+</main>
+
+<button id="addBtn" class="btn fixed bottom-4 right-4 shadow-lg !px-5 !py-3 !rounded-full" style="background:var(--gold);color:#14213d">+ Add entry</button>
+
+<!-- ============ ADD / EDIT MODAL ============ -->
+<div id="modal" class="hide fixed inset-0 bg-black/50 z-20 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 max-h-[95vh] overflow-y-auto">
+    <h2 id="mTitle" class="text-xl font-bold mb-3">Add entry</h2>
+    <div class="space-y-3">
+      <div><label class="text-sm font-semibold" for="eDate">Date</label><input id="eDate" type="date" class="inp"><div class="err" id="errDate"></div></div>
+      <div><label class="text-sm font-semibold" for="eType">Type</label><select id="eType" class="inp"><option value="">Choose…</option><option value="in">Money In</option><option value="out">Money Out</option></select><div class="err" id="errType"></div></div>
+      <div><label class="text-sm font-semibold" for="eCat">Category</label><select id="eCat" class="inp"></select><div class="err" id="errCat"></div></div>
+      <div><label class="text-sm font-semibold" for="eAmt">Amount (₹)</label><input id="eAmt" class="inp" inputmode="decimal" placeholder="e.g. 150"><div class="err" id="errAmt"></div></div>
+      <div><label class="text-sm font-semibold" for="eNote">Note (optional)</label><input id="eNote" class="inp" maxlength="80" placeholder="e.g. Samosa at canteen"></div>
+    </div>
+    <div class="flex gap-2 mt-4"><button class="btn flex-1" id="mSave">Save entry</button><button class="btn2" id="mCancel">Cancel</button></div>
+  </div>
+</div>
+<div id="ask" class="hide fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4" role="alertdialog" aria-modal="true" aria-labelledby="askMsg">
+  <div class="bg-white w-full max-w-sm rounded-2xl p-5">
+    <p id="askMsg" class="font-semibold mb-4"></p>
+    <div class="flex gap-2 justify-end"><button class="btn2" id="askNo">Cancel</button><button class="btn" id="askYes">Yes</button></div>
+  </div>
+</div>
+<div id="toast" class="hide fixed bottom-20 left-1/2 -translate-x-1/2 bg-[#14213d] text-white text-sm px-4 py-2 rounded-full z-30"></div>
+
+<script>
+/* ============ CONSTANTS & HELPERS ============ */
+const CATS = ['Pocket Money','Food & Snacks','Travel','Books','Entertainment','Other'];
+const COL = {'Pocket Money':'#13795b','Food & Snacks':'#fca311','Travel':'#3b82c4','Books':'#7c5cc4','Entertainment':'#e0587a','Other':'#8a94ab'};
+const K = {tx:'mw_tx', goal:'mw_goal', bud:'mw_budget', seed:'mw_seeded', set:'mw_settings'};
+const DEF = {a1:true, a2:true, a3:true, notif:false};
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2,'0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y,m-1,d); };
+const today = () => iso(new Date());
+const addD = (s,n) => { const d = parse(s); d.setDate(d.getDate()+n); return iso(d); };
+const diff = (a,b) => Math.round((parse(b)-parse(a))/864e5);
+const validDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parse(s))===s && parse(s).getFullYear()>=2000;
+const inr = n => '₹' + Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const parseAmt = v => { v = String(v).trim().replace(/,/g,''); return /^\d+(\.\d{1,2})?$/.test(v) ? parseFloat(v) : NaN; };
+const sum = a => a.reduce((s,x)=>s+x.amt,0);
+
+/* ============ STATE & localStorage ============ */
+let S = {tx:[], goal:null, bud:0, set:{...DEF}}, editId = null, chart = null;
+function load(){
+  try{
+    const t = JSON.parse(localStorage.getItem(K.tx));
+    S.tx = Array.isArray(t) ? t.filter(x=>x && validDate(x.date) && x.amt>0) : [];
+    S.goal = JSON.parse(localStorage.getItem(K.goal));
+    S.bud = parseFloat(localStorage.getItem(K.bud)) || 0;
+    S.set = {...DEF, ...(JSON.parse(localStorage.getItem(K.set))||{})};
+  }catch(e){ S = {tx:[], goal:null, bud:0, set:{...DEF}}; }
+}
+function save(){
+  try{
+    localStorage.setItem(K.tx, JSON.stringify(S.tx));
+    localStorage.setItem(K.goal, JSON.stringify(S.goal));
+    localStorage.setItem(K.bud, S.bud);
+    localStorage.setItem(K.set, JSON.stringify(S.set));
+  }catch(e){ toast('Could not save: browser storage is blocked.'); }
+}
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.remove('hide'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.add('hide'),2500); }
+
+/* Fictional demo data, dated relative to today so charts and alerts always look alive */
+function seed(){
+  const T = today();
+  const rows = [
+    [-27,'in','Pocket Money',1500,'Monthly pocket money from Papa'],
+    [-26,'out','Books',350,'Maths guide'],
+    [-24,'out','Food & Snacks',80,'Canteen samosa'],
+    [-20,'out','Entertainment',200,'Movie with friends'],
+    [-18,'out','Travel',60,'Auto to tuition'],
+    [-14,'in','Other',500,'Gift from Dadi'],
+    [-13,'out','Food & Snacks',120,'Pizza slice'],
+    [-9,'out','Travel',90,'Metro card top-up'],
+    [-8,'out','Entertainment',60,'Cricket cards'],
+    [-6,'in','Pocket Money',700,'Weekly pocket money'],
+    [-6,'out','Food & Snacks',60,'Chai and samosa'],
+    [-5,'out','Travel',40,'Bus fare'],
+    [-4,'out','Food & Snacks',110,'Momos after school'],
+    [-3,'out','Entertainment',150,'Game top-up'],
+    [-2,'out','Books',120,'Notebook and pens']
+  ];
+  S.tx = rows.map(r=>({id:uid(),date:addD(T,r[0]),type:r[1],cat:r[2],amt:r[3],note:r[4]}));
+  S.goal = {name:'Headphones', amt:2000, date:addD(T,20)};
+  S.bud = 1500;
+  save();
+}
+
+/* ============ RENDER: DASHBOARD ============ */
+function totals(){ const i=sum(S.tx.filter(x=>x.type==='in')), o=sum(S.tx.filter(x=>x.type==='out')); return {i,o,bal:i-o}; }
+
+function renderDash(){
+  const {i,o,bal} = totals(), g = S.goal;
+  $('#kIn').textContent = inr(i); $('#kOut').textContent = inr(o); $('#kBal').textContent = inr(bal);
+  $('#kBal').style.color = bal<0 ? 'var(--out)' : 'var(--ink)';
+  if(g){
+    const left = Math.max(0, g.amt-bal), pct = Math.max(0, Math.min(100, Math.round(bal/g.amt*100)));
+    $('#gTitle').textContent = 'Saving for ' + g.name;
+    $('#gDate').textContent = 'by ' + parse(g.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+    $('#gLeft').textContent = left>0 ? inr(left)+' to go' : 'Goal reached!';
+    $('#gSub').textContent = `Balance ${inr(bal)} of ${inr(g.amt)} target`;
+    $('#gBar').style.width = pct+'%'; $('#gBar').style.background = left>0 ? 'var(--gold)' : 'var(--in)';
+    $('#gBarWrap').setAttribute('aria-valuenow',pct);
+    $('#gPct').textContent = `${pct}% achieved · ${inr(left)} remaining`;
+  } else {
+    $('#gTitle').textContent='No goal yet'; $('#gDate').textContent=''; $('#gLeft').textContent='Set a goal';
+    $('#gSub').textContent='Open "Change goal" below to pick something to save for.';
+    $('#gBar').style.width='0'; $('#gPct').textContent='';
+  }
+  renderAlerts(bal); renderChart();
+}
+
+function renderAlerts(bal){
+  const T = today(), out = S.tx.filter(x=>x.type==='out'), g = S.goal, A = [];
+  // Alert 1: daily saving needed for the dated goal
+  if(!g) A.push(['🎯','Set a savings goal to see how much to save each day.']);
+  else {
+    const need = g.amt-bal, days = diff(T,g.date);
+    if(need<=0) A.push(['🎉',`You've reached your ${esc(g.name)} goal. Great saving!`]);
+    else if(days<0) A.push(['⏰',`Your target date has passed and you're ${inr(need)} short. Set a new date to get a fresh plan.`]);
+    else if(days===0) A.push(['⏰',`Today is your target date and you still need ${inr(need)}.`]);
+    else A.push(['💰',`Save ${inr(Math.ceil(need/days))} a day to reach your goal in ${days} day${days>1?'s':''}.`]);
+  }
+  // Alert 2: top spending category share
+  const tot = sum(out);
+  if(!tot) A.push(['📊','No spending recorded yet, so there is no category split.']);
+  else {
+    const by = {}; out.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+    const [c,v] = Object.entries(by).sort((a,b)=>b[1]-a[1])[0];
+    A.push(['📊',`${c} is ${Math.round(v/tot*100)}% of your spending.`]);
+  }
+  // Alert 3: weekly insight / inactivity (this week = last 7 days incl. today)
+  if(!S.tx.length) A.push(['📝','No entries yet. Add your first one with the + button.']);
+  else {
+    const last = S.tx.map(x=>x.date).sort().pop(), gap = diff(last,T);
+    const wk = sum(out.filter(x=>x.date>=addD(T,-6)&&x.date<=T)), pw = sum(out.filter(x=>x.date>=addD(T,-13)&&x.date<=addD(T,-7)));
+    if(gap>=3) A.push(['📝',`No entries for ${gap} days. Log your recent spending to keep your numbers right.`]);
+    else {
+      let cmp = pw ? (wk>pw ? ` That is ${inr(wk-pw)} more than the 7 days before.` : wk<pw ? ` That is ${inr(pw-wk)} less than the 7 days before.` : ' Same as the 7 days before.') : '';
+      A.push(['📅',`This week (last 7 days) you spent ${inr(wk)}.${cmp}`]);
+    }
+  }
+  const shown = A.filter((_,i)=>S.set['a'+(i+1)]);
+  if(!shown.length) shown.push(['🔕','All smart alerts are turned off. Turn them on in Coach & Extras → Notification settings.']);
+  $('#alerts').innerHTML = shown.map(a=>`<li class="flex gap-3 items-start p-3 rounded-xl bg-[#f6f8fc] border border-[color:var(--line)]"><span aria-hidden="true">${a[0]}</span><span>${a[1]}</span></li>`).join('');
+}
+
+function renderChart(){
+  const by = {}; S.tx.filter(x=>x.type==='out').forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+  const labels = Object.keys(by), has = labels.length>0;
+  $('#chartEmpty').classList.toggle('hide',has); $('#chart').parentElement.classList.toggle('hide',!has);
+  if(!has){ if(chart){chart.destroy();chart=null;} return; }
+  const data = {labels, datasets:[{data:labels.map(l=>by[l]), backgroundColor:labels.map(l=>COL[l]), borderWidth:2}]};
+  if(chart){ chart.data=data; chart.update(); return; }
+  if(typeof Chart==='undefined'){ // Chart.js did not load (offline or blocked): draw the donut with CSS instead
+    $('#chart').classList.add('hide'); const fb = $('#fb'); fb.classList.remove('hide');
+    const tot = sum(S.tx.filter(x=>x.type==='out')); let acc = 0;
+    const stops = labels.map(l=>{ const a = acc/tot*100; acc += by[l]; return `${COL[l]} ${a}% ${acc/tot*100}%`; }).join(',');
+    fb.innerHTML = `<div style="width:150px;height:150px;border-radius:50%;background:conic-gradient(${stops});-webkit-mask:radial-gradient(circle,transparent 55%,#000 56%);mask:radial-gradient(circle,transparent 55%,#000 56%)"></div>`+
+      `<ul class="text-xs grid grid-cols-2 gap-x-4 gap-y-1">${labels.map(l=>`<li><span style="color:${COL[l]}">●</span> ${esc(l)} ${inr(by[l])}</li>`).join('')}</ul>`;
+    return;
+  }
+  chart = new Chart($('#chart'),{type:'doughnut',data,options:{maintainAspectRatio:false,cutout:'58%',
+    plugins:{legend:{position:'bottom',labels:{boxWidth:12}},tooltip:{callbacks:{label:c=>` ${c.label}: ${inr(c.raw)}`}}}}});
+}
+
+/* ============ RENDER: HISTORY (filter + search) ============ */
+function renderHist(){
+  const q = $('#fQ').value.trim().toLowerCase(), c = $('#fCat').value, f = $('#fFrom').value, t = $('#fTo').value;
+  let rows = S.tx.filter(x=>(!c||x.cat===c)&&(!f||x.date>=f)&&(!t||x.date<=t)&&(!q||(x.note+' '+x.cat).toLowerCase().includes(q)));
+  rows.sort((a,b)=> b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+  $('#fCount').textContent = `${rows.length} of ${S.tx.length} entries`;
+  $('#list').innerHTML = rows.length ? rows.map(x=>{
+    const isIn = x.type==='in';
+    return `<li class="card !p-3 flex items-center gap-3" style="border-left:6px solid ${isIn?'var(--in)':'var(--out)'}">
+      <div class="flex-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2"><span class="badge" style="background:${COL[x.cat]||'#8a94ab'}">${esc(x.cat)}</span>
+        <span class="text-xs text-[color:var(--mut)]">${parse(x.date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</span></div>
+        <p class="text-sm mt-1 truncate">${esc(x.note)||'<span class="text-[color:var(--mut)]">No note</span>'}</p></div>
+      <div class="text-right"><p class="num font-extrabold" style="color:${isIn?'var(--in)':'var(--out)'}">${isIn?'+':'−'}${inr(x.amt)}</p>
+        <p class="text-xs text-[color:var(--mut)]">${isIn?'Money In':'Money Out'}</p>
+        <div class="flex gap-1 justify-end mt-1"><button class="btn2 !py-1 !px-2 text-sm" data-edit="${x.id}">Edit</button><button class="btn2 !py-1 !px-2 text-sm" style="color:var(--out)" data-del="${x.id}">Delete</button></div></div></li>`;
+  }).join('') : '<li class="card text-center text-[color:var(--mut)]">' + (S.tx.length ? 'No entries match. Try clearing the filters.' : 'No entries yet. Add one, or <button class="btn2 ml-1" data-seed="1">Load demo data</button>') + '</li>';
+}
+
+/* ============ RENDER: EXTRAS ============ */
+function streakDays(){
+  if(!S.tx.length) return 0;
+  const T = today(), first = S.tx.map(x=>x.date).sort()[0], spent = new Set(S.tx.filter(x=>x.type==='out').map(x=>x.date));
+  let n = 0, d = T;
+  while(d>=first && !spent.has(d)){ n++; d = addD(d,-1); }
+  return n;
+}
+function renderExtras(){
+  const T = today(), {bal} = totals(), out = S.tx.filter(x=>x.type==='out'), ym = T.slice(0,7);
+  // Monthly budget
+  const ms = sum(out.filter(x=>x.date.startsWith(ym)));
+  if(S.bud>0){
+    const p = ms/S.bud*100, col = p>=100?'var(--out)':p>=80?'var(--gold)':'var(--in)';
+    $('#bBar').style.width = Math.min(100,p)+'%'; $('#bBar').style.background = col;
+    $('#bTxt').textContent = p>=100 ? `Over budget: ${inr(ms)} spent of ${inr(S.bud)} this month.` :
+      p>=80 ? `Careful: ${Math.round(p)}% used (${inr(ms)} of ${inr(S.bud)}). ${inr(S.bud-ms)} left this month.` :
+      `${Math.round(p)}% used (${inr(ms)} of ${inr(S.bud)}). ${inr(S.bud-ms)} left this month.`;
+  } else { $('#bBar').style.width='0'; $('#bTxt').textContent='Set a monthly cap to track your spending this month.'; }
+  // Streak
+  const st = streakDays();
+  $('#streak').textContent = st + (st===1?' day':' days');
+  $('#streakTxt').textContent = st ? 'in a row with no spending, counting today.' : 'You spent today. Skip spending tomorrow to start a streak.';
+  // Badges
+  const g = S.goal, B = [
+    ['First ₹500 saved', bal>=500], ['₹1,000 club', bal>=1000],
+    ['Goal getter', !!g && bal>=g.amt], ['Smart budgeter', S.bud>0 && ms<=S.bud*0.8],
+    ['3-day no-spend streak', st>=3], ['Tracker (10+ entries)', S.tx.length>=10]];
+  $('#badges').innerHTML = B.map(b=>`<span class="badge ${b[1]?'':'opacity-40'}" style="background:${b[1]?'var(--in)':'#8a94ab'}">${b[1]?'🏅 ':'🔒 '}${b[0]}</span>`).join('');
+  // Rule-based coach tips
+  const tips = [], tot = sum(out), by = {};
+  out.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+  if(tot){
+    const [c,v] = Object.entries(by).sort((a,b)=>b[1]-a[1])[0], p = Math.round(v/tot*100);
+    tips.push(p>=35 ? `${c} is ${p}% of what you spend. Cutting it by a quarter would keep about ${inr(Math.round(v*0.25))} in your pocket.`
+                    : `Your spending is nicely spread out. The biggest share is ${c} at ${p}%.`);
+  }
+  if(g){
+    const need = g.amt-bal, days = diff(T,g.date), avg = sum(out.filter(x=>x.date>=addD(T,-6)))/7;
+    if(need>0 && days>0) tips.push(`Your goal needs ${inr(Math.ceil(need/days))} a day. You spent about ${inr(Math.round(avg))} a day this week, so set aside your daily target first, before you spend.`);
+    else if(need<=0) tips.push('You hit your goal. Set a bigger one, or keep the balance as an emergency fund.');
+  }
+  tips.push(st>=3 ? `Nice, ${st} no-spend days in a row. Keep it going.` : 'Try one no-spend day this week. Pack a snack from home and see how much you keep.');
+  if(!tot && !g) tips.unshift('Add a few entries and a goal, and your coach will give tips based on them.');
+  $('#tips').innerHTML = tips.slice(0,3).map(t=>`<li>${esc(t)}</li>`).join('');
+}
+
+/* Browser notifications: budget at 80% / 100% and 3+ days without an entry. Each fires once per day. */
+function notify(){
+  if(!S.set.notif || !('Notification' in window) || Notification.permission!=='granted') return;
+  const T = today(), M = [];
+  if(S.bud>0){
+    const p = sum(S.tx.filter(x=>x.type==='out'&&x.date.startsWith(T.slice(0,7))))/S.bud*100;
+    if(p>=100) M.push(['b100','Over budget','You have passed your monthly spending cap.']);
+    else if(p>=80) M.push(['b80','Budget warning',`You have used ${Math.round(p)}% of your monthly budget.`]);
+  }
+  if(S.tx.length){ const gap = diff(S.tx.map(x=>x.date).sort().pop(), T); if(gap>=3) M.push(['gap','Log your spending',`No entries for ${gap} days.`]); }
+  let seen; try{ seen = JSON.parse(localStorage.getItem('mw_notified'))||{}; }catch(e){ seen = {}; }
+  M.forEach(m=>{ const k = m[0]+T; if(!seen[k]){ seen[k] = 1; try{ new Notification(m[1],{body:m[2]}); }catch(e){} } });
+  try{ localStorage.setItem('mw_notified', JSON.stringify(seen)); }catch(e){}
+}
+const renderAll = () => { renderDash(); renderHist(); renderExtras(); notify(); };
+
+/* ============ F1/F3: ADD & EDIT MODAL WITH VALIDATION ============ */
+function openModal(id){
+  editId = id || null;
+  const x = id ? S.tx.find(t=>t.id===id) : null;
+  $('#mTitle').textContent = x ? 'Edit entry' : 'Add entry';
+  $('#eDate').max = today(); $('#eDate').value = x ? x.date : today();
+  $('#eType').value = x ? x.type : ''; $('#eCat').value = x ? x.cat : '';
+  $('#eAmt').value = x ? x.amt : ''; $('#eNote').value = x ? x.note : '';
+  ['Date','Type','Cat','Amt'].forEach(k=>$('#err'+k).textContent='');
+  $('#modal').classList.remove('hide'); $('#eDate').focus();
+}
+const closeModal = () => $('#modal').classList.add('hide');
+
+function saveEntry(){
+  const date = $('#eDate').value, type = $('#eType').value, cat = $('#eCat').value, raw = $('#eAmt').value, amt = parseAmt(raw);
+  const E = {Date:'',Type:'',Cat:'',Amt:''};
+  if(!date) E.Date='Please pick a date.';
+  else if(!validDate(date)) E.Date='That date is not valid. Use YYYY-MM-DD.';
+  else if(date>today()) E.Date="Date can't be in the future.";
+  if(!type) E.Type='Choose Money In or Money Out.';
+  if(!cat) E.Cat='Choose a category.';
+  if(!String(raw).trim()) E.Amt='Enter an amount.';
+  else if(isNaN(amt)) E.Amt='Amount must be a number, like 150 or 49.50.';
+  else if(amt<=0) E.Amt='Amount must be more than ₹0.';
+  else if(amt>1000000) E.Amt='Amount is too large. Keep it under ₹10,00,000.';
+  Object.keys(E).forEach(k=>$('#err'+k).textContent=E[k]);
+  if(Object.values(E).some(Boolean)) return;
+  const rec = {id:editId||uid(), date, type, cat, amt, note:$('#eNote').value.trim()};
+  if(editId) S.tx = S.tx.map(t=>t.id===editId?rec:t); else S.tx.push(rec);
+  save(); closeModal(); renderAll(); toast(editId?'Entry updated':'Entry added');
+}
+
+/* In-page confirmation (native confirm() is blocked in some previews, which made buttons look dead) */
+function ask(msg, yes, fn){
+  $('#askMsg').textContent = msg; $('#askYes').textContent = yes; $('#ask').classList.remove('hide');
+  $('#askYes').onclick = ()=>{ $('#ask').classList.add('hide'); fn(); };
+  $('#askNo').onclick = ()=> $('#ask').classList.add('hide');
+  $('#askNo').focus();
+}
+
+/* ============ GOAL & BUDGET FORMS ============ */
+function saveGoal(){
+  const n = $('#gName').value.trim(), a = parseAmt($('#gAmt').value), d = $('#gDt').value;
+  const e1 = n ? '' : 'Enter what you are saving for.';
+  const e2 = isNaN(a)||a<=0 ? 'Enter an amount above ₹0.' : '';
+  const e3 = !d ? 'Pick a target date.' : !validDate(d) ? 'Date is not valid.' : '';
+  $('#eGName').textContent=e1; $('#eGAmt').textContent=e2; $('#eGDt').textContent=e3;
+  if(e1||e2||e3) return;
+  S.goal = {name:n, amt:a, date:d}; save(); renderAll(); toast('Goal saved');
+}
+function saveBudget(){
+  const v = $('#bIn').value.trim(), a = parseAmt(v);
+  if(v!=='' && (isNaN(a)||a<=0)){ $('#eB').textContent='Enter an amount above ₹0, or leave blank to remove.'; return; }
+  $('#eB').textContent=''; S.bud = v===''?0:a; save(); renderExtras(); toast('Budget saved');
+}
+
+/* ============ EVENTS ============ */
+function init(){
+  load();
+  if(!localStorage.getItem(K.seed)){ if(!S.tx.length) seed(); try{localStorage.setItem(K.seed,'1')}catch(e){} }
+  const opts = '<option value="">Choose…</option>' + CATS.map(c=>`<option>${c}</option>`).join('');
+  $('#eCat').innerHTML = opts;
+  $('#fCat').innerHTML = '<option value="">All Categories</option>' + CATS.map(c=>`<option>${c}</option>`).join('');
+  $('#gDt').min = today();
+  if(S.goal){ $('#gName').value=S.goal.name; $('#gAmt').value=S.goal.amt; $('#gDt').value=S.goal.date; }
+  if(S.bud) $('#bIn').value = S.bud;
+
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(t=>{const on=t===b; t.setAttribute('aria-selected',on); t.style.color=on?'#fff':'#cbd5e1';});
+    ['home','hist','extra'].forEach(k=>$('#tab-'+k).classList.toggle('hide',k!==b.dataset.tab));
+    renderAll();
+  }));
+  $('#addBtn').onclick = ()=>openModal();
+  $('#mSave').onclick = saveEntry; $('#mCancel').onclick = closeModal;
+  $('#modal').addEventListener('click',e=>{ if(e.target.id==='modal') closeModal(); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+  [['#s1','a1'],['#s2','a2'],['#s3','a3']].forEach(([id,k])=>{ $(id).checked = S.set[k]; $(id).onchange = e=>{ S.set[k] = e.target.checked; save(); renderDash(); }; });
+  $('#sN').checked = S.set.notif && 'Notification' in window && Notification.permission==='granted';
+  $('#sN').onchange = e=>{
+    if(!e.target.checked){ S.set.notif = false; save(); return; }
+    if(!('Notification' in window)){ e.target.checked = false; toast('This browser does not support notifications.'); return; }
+    Notification.requestPermission().then(p=>{
+      S.set.notif = p==='granted'; e.target.checked = S.set.notif; save();
+      toast(S.set.notif ? 'Browser notifications on' : 'Permission was not granted'); notify();
+    });
+  };
+  $('#gSave').onclick = saveGoal; $('#bSave').onclick = saveBudget;
+
+  ['#fQ','#fCat','#fFrom','#fTo'].forEach(s=>$(s).addEventListener('input',()=>{ $('#fWeek').setAttribute('aria-pressed','false'); renderHist(); }));
+  $('#fWeek').onclick = ()=>{ $('#fFrom').value=addD(today(),-6); $('#fTo').value=today(); $('#fWeek').setAttribute('aria-pressed','true'); renderHist(); };
+  $('#fClear').onclick = ()=>{ ['#fQ','#fCat','#fFrom','#fTo'].forEach(s=>$(s).value=''); $('#fWeek').setAttribute('aria-pressed','false'); renderHist(); };
+
+  $('#list').addEventListener('click',e=>{
+    const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+    if(ed) openModal(ed.dataset.edit);
+    if(e.target.closest('[data-seed]')){ seed(); init2(); toast('Demo data loaded'); }
+    if(del) ask('Delete this entry? This cannot be undone.','Delete',()=>{
+      S.tx = S.tx.filter(t=>t.id!==del.dataset.del); save(); renderAll(); toast('Entry deleted');
+    });
+  });
+  $('#reset').onclick = ()=> ask('Replace everything with the fictional demo data?','Reset',()=>{ seed(); init2(); toast('Demo data restored'); });
+  $('#wipe').onclick = ()=> ask('Delete ALL entries, goal and budget?','Clear all',()=>{ S={tx:[],goal:null,bud:0,set:S.set}; save(); init2(); toast('All data cleared'); });
+  renderAll();
+}
+function init2(){ // refresh form fields after reset/clear
+  $('#gName').value = S.goal?S.goal.name:''; $('#gAmt').value = S.goal?S.goal.amt:''; $('#gDt').value = S.goal?S.goal.date:'';
+  $('#bIn').value = S.bud||''; renderAll();
+}
+init();
+</script>
+</body>
+</html>
